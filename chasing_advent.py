@@ -11,6 +11,7 @@ dt = datetime.datetime.today()
 length=25
 if(dt.day < 25):
     length=dt.day
+    length=20
 start=0
 end=start+length-1
 on_brightness=0.5
@@ -23,6 +24,7 @@ try:
         dt = datetime.datetime.today()
         if(dt.day != length and dt.day <= 25):
             length=dt.day
+            end=start+length-1
         for y in range(25):
             x = y+1;
             if(end<start):
