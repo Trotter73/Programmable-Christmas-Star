@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+schedule.json
+schedule.tmp

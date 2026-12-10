@@ -1,14 +1,24 @@
 [Unit]
-Description="Programmable-Christmas-Star"
+Description=Programmable Christmas Star
+After=network.target
+# Only if you use pigpio (see the README): uncomment these two lines too, so the daemon starts first.
+#After=pigpiod.service
+#Wants=pigpiod.service
 
 [Service]
+Type=simple
+# Change the user and the path to match your setup. The user must be in the "gpio" group.
+User=pi
 WorkingDirectory=/home/pi/Programmable-Christmas-Star
-ExecStart=/usr/bin/python3 /home/pi/Programmable-Christmas-Star/track2.py --service --log DEBUG
-Restart=always
-KillSignal=SIGINT
-#User=pi
-Environment=PYTHONUNBUFFERED=true
-Type=Simple
+ExecStart=/usr/bin/python3 /home/pi/Programmable-Christmas-Star/main.py
+# main.py shuts down cleanly on SIGTERM, so a normal stop switches the LEDs off and frees the pins.
+TimeoutStopSec=10
+# Restart if it crashes, but not after a normal "systemctl stop".
+Restart=on-failure
+RestartSec=5
+# Optional: smoother PWM with pigpio. Leave this commented out unless you have flicker AND pigpiod is installed and
+# running (see the README). With it enabled but pigpiod not running, the service will fail to start.
+#Environment=GPIOZERO_PIN_FACTORY=pigpio
 
 [Install]
 WantedBy=multi-user.target

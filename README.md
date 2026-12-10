@@ -1,102 +1,140 @@
-## Made my own class 'star2.py' as I couldn't make the star.py do anything I wanted it to. Haven't done anything with the pwm as I didn't think it looked very good.
-
-* 'star2.py' has a number of patterns already defined.
-
-* 'star2test.py' runs though each of the patterns.
-
-That's all for now, 'till I can be bothered to combine them in a nice order.
-
-
-Original modmypi README Below
-
-
 # Programmable Christmas Tree Star
-![banner](https://github.com/philrandal/Programmable-Christmas-Star/blob/master/github_star.png)
 
-Bring some Raspberry Pi based festive cheer to your Christmas this year with the ModMyPi [Christmas Star](https://www.modmypi.com/raspberry-pi-christmas-tree-star) and bring your tree to life!
+![banner](github_star.png)
 
-## Prerequisites
+Bring some Raspberry Pi based festive cheer to your Christmas with the ModMyPi
+[Christmas Star](https://www.modmypi.com/raspberry-pi-christmas-tree-star).
 
-Install python3-gpiozero and python3-pip
+This program runs a shuffled show of 22 patterns on the star's 26 LEDs. A small web page lets you choose
+when the star is lit, how bright it is, and which patterns are in the shuffle. It starts at boot as a
+service and shuts down cleanly (LEDs off, GPIO pins released) when it is stopped.
 
-```
-sudo apt install python3-gpiozero python3-pip
-```
-
-## What's in this repository
-
-This repository should be used by cloning the repo first using
-
-`git clone https://github.com/philrandal/Programmable-Christmas-Star`
-
-Which will give you a copy locally.
-
-Inside there is a script called `star.py` which contains a [GPIO Zero](https://github.com/RPi-Distro/python-gpiozero) compatible code allowing you to simply create and use the Star with only a couple of lines of Python.
-
-To switch on the Star you can use:
+## Install
 
 ```
-from star import Star
-
-star = Star()
-
-star.on()
+sudo apt install python3-gpiozero
+git clone https://github.com/philrandal/Programmable-Christmas-Star
+cd Programmable-Christmas-Star
+python3 main.py
 ```
 
-There are several example files to shouw you what can be done with the star:
+Your user needs to be in the `gpio` group (the default `pi` user is). Press Ctrl+C to stop.
 
-### Example files
+The star is wired to GPIO pins 2 to 27, so nothing else should be using them.
 
-* `all_on.py` - turns on all of the LEDs.
-* `in_out.py` - blinks the inner and outer ring of LEDs alternately.
-* `random_leds.py` - turns on and off all the LEDs
-* `slow_walk.py` - slowly walks around the LEDs increasing pace until they can't go any faster.
-* `twinkle.py` - a pulsing walking pattern around the LEDs.
+## Running it
 
-These files can all be run using:
-`sudo python3 name_of_example.py`
-
-## Star Commander
-You can follow the [tutorial on our website](https://www.modmypi.com/blog/christmas-tree-star-guide) and learn how to use the Star Commander script.
-
-This script allows you to command how the start glows from the command line over SSH. There are 4 built in modes (plus an off switch) to control the star with ease without having to climb the tree and attach a monitor each time.
-
-Let us know how you get on with the Star and we hope you have a Merry Christmas.
-
-### SCRIPTS pezholio additions 
-
-* `track.py` - tracks around the outside
-
-### SCRIPTS philrandal additions 
-
-* `track2.py` - alternating forward and reverse tracks around the outside
-
-### SCRIPTS ajgbarnes additions 
-
-
-* `cheerlights.py` - shows a fixed number of LEDs per cheerlights value based on a modulus of a decimal conversion of the hex colour value
-* `cheerlights_random.py` - shows a fixed number of random and pulsing LEDs based on a modulus of a decimal conversion of the hex colour value
-* `chasing.py` - shows a snake like moving line of LEDs moving around the star with the centre pulsing. Number of segments is configurable.
-* `chasing_advent.py` - shows a snake like moving line of LEDs moving around the star with the centre pulsing. Number of segments is based on the days of the month (max of 25). A Christmas Advent calendar.
-
-For the Cheerlights examples below you will need to do the following:
 ```
-pip3 install paho-mqtt
+python3 main.py                  the full thing: schedule, shuffle and web page on port 8080
+python3 main.py --effect radar   run one pattern until you press Ctrl+C (no schedule, no web page)
+python3 main.py --list           list the patterns
+python3 main.py --no-web         no web page (the schedule still applies)
+python3 main.py --port 8000      use a different port
 ```
 
-To run the scripts:
+### The web page
+
+Open `http://<the Pi's address>:8080/` from a phone or computer on your network. You can set:
+
+* **When**: follow the active periods, always on, or always off.
+* **Active periods**: up to four start and end times a day (for example 07:00 to 08:30 and 17:00 to 23:00).
+  A period may run past midnight. Outside them the star is dark.
+* **Brightness**, and an optional gentle dim over the last few minutes of each period.
+* **Patterns**: shuffle them, show just one, choose which ones are in the shuffle, and how long each one runs.
+* **Skip to next pattern**.
+
+Changes apply immediately and are saved to `schedule.json`, so they survive a reboot. The page has no
+password, so only use it on your home network and don't expose the port to the internet.
+`http://<address>:8080/api/status` shows the current state as JSON.
+
+## Starting at boot
+
+`star.service` is a systemd service. Edit `User=`, `WorkingDirectory=` and `ExecStart=` to match where you
+cloned the repository, then:
+
 ```
-python3 scriptname.py
+sudo cp star.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now star.service
 ```
 
-To get the script to execute on boot: 
+Useful commands: `systemctl status star`, `journalctl -u star -f`, `sudo systemctl restart star`.
+
+You don't need cron or `rc.local` any more: use the active periods on the web page instead.
+
+### Flickering?
+
+The LEDs are dimmed with software PWM, which can flicker slightly when the Pi is busy. If you see this,
+install and start the pigpio daemon, then uncomment the `GPIOZERO_PIN_FACTORY=pigpio` line (and the two
+`pigpiod` lines) in `star.service`:
+
 ```
-sudo pip3 install paho-mqtt
-sudo nano /etc/rc.local 
+sudo apt install pigpio python3-pigpio
+sudo systemctl enable --now pigpiod
 ```
 
-And add the following before the `exit 0`:
-```
-python3 /path/to/script/scriptname.py &
+Only do this if `pigpiod` is installed and running, otherwise the service won't start. pigpio is not
+available on the Pi 5.
+
+## The patterns
+
+Run `python3 main.py --list` for the full list with descriptions. The ones from the original examples
+(rewritten so they stop promptly) are `steady`, `track`, `track_back_and_forth`, `snake`, `marching`,
+`slow_walk`, `random_glow`, `twinkle`, `in_out`, `breathe`, `ripple_fill`, `arm_fill`, `group_flash` and
+`grow_shrink`. New ones are `shooting_star`, `radar`, `arms_sweep`, `heartbeat`, `candlelight`, `sparkle`,
+`pulse_rings` and `spin_up`.
+
+### Adding your own
+
+Every pattern is a function in `effects/`. It is given the star and a `stop` helper:
+
+```python
+import math
+from xmasstar.layout import RING, CENTRE
+
+def my_pattern(star, stop):
+    """One line describing it (shown by --list)."""
+    for t in stop.frames(30):                 # 30 times a second, until it is time to stop
+        star.set_many(RING, 0.5 + 0.5 * math.sin(t))
+        star.set(CENTRE, 1)
 ```
 
+Then add it to the list in `effects/__init__.py`. Use `stop.sleep(seconds)` instead of `time.sleep`
+(it returns `False` when the pattern should finish), and brightness values are from 0 to 1.
+
+## Checking the wiring
+
+`identify.py` lights LEDs in a known order, which is handy for checking the layout:
+
+```
+python3 identify.py --order    walk clockwise round the outline from the top tip, then the centre
+python3 identify.py --arms     the five arms, clockwise from the top
+python3 identify.py --rings    centre, inner pairs, outer pairs, tips
+python3 identify.py --pins     the table of position numbers and GPIO pins
+python3 identify.py --all
+```
+
+LEDs are numbered by position: 0 to 24 run clockwise round the outline starting at the top tip, and 25
+is the centre LED (GPIO 2). `xmasstar/layout.py` has the full map, and the arms, tips and rings.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `main.py` | the program |
+| `identify.py` | wiring check |
+| `effects/` | the patterns |
+| `xmasstar/` | driver, layout, schedule, web page and the loop that runs the patterns |
+| `star.service` | systemd service |
+
+The older scripts (`star.py`, `star2.py`, the `track`, `chasing`, `twinkle` and similar example scripts,
+and Star Commander) have been replaced by the above: their patterns are now selectable on the web page.
+The Cheerlights examples and the advent calendar pattern have been removed.
+
+## Credits
+
+Original star library and examples by [ModMyPi](https://www.modmypi.com/). Patterns by pezholio
+(`track`), philrandal (`track_back_and_forth` and the patterns from `star2.py`: `ripple_fill`, `arm_fill`,
+`group_flash`, `grow_shrink`) and ajgbarnes (`snake`, `marching`). Merry Christmas!
+
+Phil Randal
