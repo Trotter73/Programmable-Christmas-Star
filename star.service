@@ -7,7 +7,8 @@ After=network.target
 
 [Service]
 Type=simple
-# Change the user and the path to match your setup. The user must be in the "gpio" group.
+# install-service.sh fills in the user and paths for you. If you edit this by hand instead, change them to match
+# your setup. The user must be in the "gpio" group (the default Raspberry Pi OS user is).
 User=pi
 WorkingDirectory=/home/pi/Programmable-Christmas-Star
 ExecStart=/usr/bin/python3 /home/pi/Programmable-Christmas-Star/main.py

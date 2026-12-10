@@ -49,18 +49,27 @@ password, so only use it on your home network and don't expose the port to the i
 
 ## Starting at boot
 
-`star.service` is a systemd service. Edit `User=`, `WorkingDirectory=` and `ExecStart=` to match where you
-cloned the repository, then:
+Run the installer from the folder you cloned, as your normal user (it uses `sudo` itself):
 
-```
-sudo cp star.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now star.service
+```bash
+./install-service.sh
 ```
 
-Useful commands: `systemctl status star`, `journalctl -u star -f`, `sudo systemctl restart star`.
+It fills in your username and the folder path in `star.service`, installs it as a systemd service and starts it, so it
+also runs at every boot. Nothing else needs editing. The user must be in the `gpio` group (the default Raspberry Pi OS
+user is).
 
-You don't need cron or `rc.local` any more: use the active periods on the web page instead.
+Check on it with `systemctl status star` or `journalctl -u star -f`, restart it with `sudo systemctl restart star`
+and stop it with `sudo systemctl stop star` (the LEDs go off and the pins are released).
+
+If you already start it another way (a crontab `@reboot` line, `rc.local`, or a service you set up by hand), remove that
+first so two copies don't fight over the pins. The installer stops with a message if it finds another service that runs
+the same `main.py`.
+
+You don't need cron or `rc.local`: use the active periods on the web page to choose when it is lit.
+
+To install it by hand instead, edit `User=`, `WorkingDirectory=` and `ExecStart=` in `star.service`, copy it to
+`/etc/systemd/system/`, then run `sudo systemctl daemon-reload` and `sudo systemctl enable --now star`.
 
 ### Flickering?
 

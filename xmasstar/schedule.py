@@ -34,6 +34,16 @@ def _in_period(t: time, start: time, end: time) -> bool:
     return t >= start or t < end  # period spans midnight
 
 
+def _migrate(data):
+    """Settings saved before active periods existed have a single "start" and "end": make them one period."""
+    data = dict(data)
+    if "periods" not in data and ("start" in data or "end" in data):
+        data["periods"] = [{"start": data.get("start", "09:00"), "end": data.get("end", "22:30")}]
+    data.pop("start", None)
+    data.pop("end", None)
+    return data
+
+
 def _clean_periods(periods):
     cleaned = []
     for p in periods:
@@ -90,7 +100,7 @@ class Schedule:
 
     def _load(self):
         try:
-            data = json.loads(self.path.read_text())
+            data = _migrate(json.loads(self.path.read_text()))
             merged = dict(self.settings)
             merged.update({k: v for k, v in data.items() if k in DEFAULTS})
             self.settings = _clean(merged)
